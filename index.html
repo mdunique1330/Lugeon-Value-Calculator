@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lugeon Value Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js" xintegrity="sha512-JPcRR81GiRZTbmGfT9PMtjY4ll4GzrxL6NiGgWzZJbvCjvN8h2ta6ceHqVzS4s/XJquf0PcfBss+lFh30E4I4Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .container {
+            max-width: 900px;
+            width: 95%;
+            padding: 2rem;
+            background-color: #2d3748; /* Darker gray card */
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #4a5568;
+            background-color: #4a5568;
+            color: #e2e8f0;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #63b3ed;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            border: 1px solid #4a5568;
+            text-align: center;
+        }
+        thead {
+            background-color: #4a5568;
+        }
+        tbody tr:nth-child(odd) {
+            background-color: #2d3748;
+        }
+        tbody tr:nth-child(even) {
+            background-color: #1a202c;
+        }
+        .btn {
+            padding: 1rem;
+            font-weight: bold;
+            font-size: 1rem;
+            border-radius: 0.75rem;
+            transition: background-color 0.2s, transform 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+        }
+        .btn-calculate {
+            width: 100%;
+            background-color: #48bb78; /* Green color */
+            color: white;
+        }
+        .btn-calculate:hover {
+            background-color: #38a169;
+            transform: translateY(-2px);
+        }
+        .btn-calculate:active {
+            transform: translateY(0);
+        }
+        .btn-secondary {
+            background-color: #4a5568;
+            color: #e2e8f0;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+        .btn-secondary:hover {
+            background-color: #63b3ed;
+            transform: translateY(-2px);
+        }
+        .table-input {
+            width: 100%;
+            background-color: transparent;
+            border: none;
+            text-align: center;
+            padding: 0.25rem;
+            outline: none;
+        }
+        .table-container {
+            overflow-x: auto;
+            border-radius: 1rem;
+            background-color: #2d3748;
+            padding: 1rem;
+        }
+        .results-table-container {
+            margin-top: 2rem;
+        }
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            background-color: inherit;
+            z-index: 10;
+        }
+        .valid-row {
+            border: 2px solid #38a169;
+        }
+        .invalid-row {
+            border: 2px solid #e53e3e;
+        }
+        .confidence-meter-container {
+            width: 100%;
+            background-color: #4a5568;
+            border-radius: 9999px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+        .confidence-bar {
+            height: 1rem;
+            background-color: #48bb78;
+            transition: width 0.5s ease-in-out;
+        }
+        .manual-override {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            text-align: center;
+        }
+        .manual-override .label-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .manual-override .label-container p {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        @media (min-width: 640px) {
+            .manual-override {
+                flex-direction: row;
+                justify-content: center;
+            }
+            .manual-override .label-container {
+                flex-direction: row;
+            }
+        }
+        
+        .chart-footer {
+            width: 100%;
+            text-align: center;
+            padding: 0.5rem 1rem;
+            font-size: 0.95rem;
+            white-space: normal;
+        }
+        @media (max-width: 480px) {
+            .chart-footer {
+                font-size: 0.8rem;
+            }
+        }
+        
+        @media print {
+            body {
+                background-color: white;
+                color: black;
+            }
+            .container, .results-section, .table-container {
+                box-shadow: none;
+                background-color: white;
+                color: black;
+            }
+            .input-group, .btn, .btn-secondary, .manual-override, .actions-row {
+                display: none;
+            }
+            .title-text {
+                color: black;
+            }
+            canvas {
+                display: block !important;
+            }
+            .sticky-col {
+                position: static;
+            }
+            th, td {
+                color: black;
+                border-color: #ccc;
+            }
+            h1, h2, h3 {
+                color: black;
+            }
+        }
+        /* Style for copy button for mathjax */
+        .copy-math-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            background-color: #4a5568;
+            color: #e2e8f0;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            visibility: hidden;
+        }
+        .math-container:hover .copy-math-btn {
+            visibility: visible;
+        }
+        .alert-box {
+            position:fixed;
+            top:50%;
+            left:50%;
+            transform:translate(-50%,-50%);
+            background-color:#ef4444;
+            color:white;
+            padding:1.5rem;
+            border-radius:0.75rem;
+            box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);
+            z-index:1000;
+            text-align:center;
+        }
+        .bio-box {
+            background-color: #4a5568;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .bio-box.visible {
+            display: block;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <h1 class="text-3xl font-bold mb-2 text-center">Lugeon Value Calculator</h1>
+        <p class="text-sm text-center mb-6 italic text-gray-400">
+            This Calculator is Created by 
+            <a href="#" id="creator-name" class="underline text-blue-400 font-bold" onclick="toggleBio(event)">MD Murslin</a>
+        </p>
+
+        <!-- Professional Bio Box (hidden by default) -->
+        <div id="bio-box" class="bio-box">
+            <p>Md. Murslin – Civil Engineer with expertise in tunneling, TBM operations, grouting, and hydroelectric projects. Dedicated to delivering quality and innovation in underground construction.</p>
+        </div>
+
+        <div class="relative math-container" aria-label="Lugeon Value Formula: Lu equals 10 times Q over the product of effective pressure Pe and test length L">
+            <p class="text-sm text-center mb-6 text-gray-400">
+                Calculates Lugeon value based on the formula $$L_u = \frac{10Q}{P_eL}$$
+            </p>
+            <button class="copy-math-btn" onclick="copyMathText()">Copy LaTeX</button>
+        </div>
+
+        <!-- General Inputs -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div class="input-group">
+                <label for="holeDepth">Total Hole Depth (m)</label>
+                <input type="number" id="holeDepth" placeholder="e.g., 10" step="0.1" class="w-full" value="20">
+            </div>
+            <div class="input-group">
+                <label for="packerDepth">Packer Depth (m)</label>
+                <input type="number" id="packerDepth" placeholder="e.g., 2" step="0.1" class="w-full" value="2">
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <div class="input-group">
+                <label for="testDuration">Test Duration (mins)</label>
+                <input type="number" id="testDuration" value="15" step="1">
+            </div>
+            <div class="input-group">
+                <label for="readingInterval">Reading Interval (mins)</label>
+                <input type="number" id="readingInterval" value="5" step="1">
+            </div>
+        </div>
+        
+        <!-- Global Effective Pressure Inputs -->
+        <h2 class="text-xl font-semibold mb-4 relative math-container" aria-label="Effective Pressure Formula: Pe equals Po plus the sum of H1 and H2 divided by 10">
+            Global Effective Pressure Inputs ($$P_e = P_o + \frac{H_1 + H_2}{10}$$)
+            <button class="copy-math-btn" onclick="copyMathText()">Copy LaTeX</button>
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <div class="input-group">
+                <label for="h1">Height of Manometer from NSL, $H_1$ (m)</label>
+                <input type="number" id="h1" placeholder="e.g., 1.5" step="0.1" value="1.5">
+            </div>
+            <div class="input-group">
+                <label for="h2">Depth of Groundwater or Test Section Midpoint, $H_2$ (m)</label>
+                <input type="number" id="h2" placeholder="e.g., 4" step="0.1" value="4">
+            </div>
+        </div>
+
+        <h2 class="text-xl font-semibold mb-4">Test Stages</h2>
+
+        <!-- This table contains the inputs for each test stage, which were missing before -->
+        <div class="overflow-x-auto table-container" aria-label="Input table for Lugeon test stages">
+            <table id="stages-table">
+                <thead>
+                    <tr id="table-header-row">
+                        <th>Stage</th>
+                        <th>Manometer Pressure, $P_o$ (bar)</th>
+                        <th>Effective Pressure, $P_e$ (bar)</th>
+                        <!-- Dynamic reading headers will be inserted here by JavaScript -->
+                    </tr>
+                </thead>
+                <tbody id="stages-table-body">
+                    <!-- Table rows with input fields will be generated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-4 mt-6">
+            <div class="input-group flex-1">
+                <label for="precision">Decimal Precision (0-4)</label>
+                <input type="number" id="precision" value="2" min="0" max="4" step="1" aria-label="Set decimal precision for results">
+            </div>
+            <div class="input-group flex-1">
+                <label for="smoothing">Trendline</label>
+                <select id="smoothing" aria-label="Select smoothing option for chart">
+                    <option value="none">None</option>
+                    <option value="moving-average-3">Moving Average (3)</option>
+                    <option value="moving-average-5">Moving Average (5)</option>
+                </select>
+            </div>
+        </div>
+        
+        <button id="calculate-btn" class="btn btn-calculate mt-6" aria-label="Calculate Lugeon values and analyze chart">Calculate & Analyze</button>
+
+        <div id="status-message" class="mt-4 text-center font-bold text-red-500"></div>
+
+        <div class="results-section hidden" id="overall-results">
+            <h2 class="text-xl font-bold mb-4">Final Average Lugeon Value</h2>
+            <div id="final-lugeon-value" class="text-4xl font-extrabold text-yellow-400"></div>
+            
+            <div id="classification-results" class="mt-8 text-left">
+                <h3 class="text-lg font-semibold mb-2">Rock Mass Classification</h3>
+                <p><strong>Classification:</strong> <span id="rock-classification"></span></p>
+                <p><strong>Hydraulic Conductivity:</strong> <span id="hydraulic-conductivity"></span></p>
+                <p><strong>Condition of Discontinuities:</strong> <span id="discontinuity-condition"></span></p>
+            </div>
+        </div>
+
+        <div id="results-table-container" class="results-table-container hidden">
+            <h2 class="text-xl font-semibold mb-4">Stage-wise Results</h2>
+            <div class="overflow-x-auto table-container">
+                <table id="results-table">
+                    <thead>
+                        <tr>
+                            <th class="sticky-col">Stage #</th>
+                            <th>$P_o$ (bar)</th>
+                            <th>$P_e$ (bar)</th>
+                            <th>$Q$ (l/min)</th>
+                            <th>L (m)</th>
+                            <th>Lu (Raw)</th>
+                            <th>Lu (Smoothed)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-table-body"></tbody>
+                </table>
+            </div>
+            <div class="flex justify-center md:justify-end gap-2 mt-4">
+                <button id="copy-csv-btn" class="btn btn-secondary">Copy CSV</button>
+            </div>
+        </div>
+
+        <div id="chart-section" class="results-section hidden">
+            <h2 class="text-2xl font-bold mb-4 text-center" id="chartTitle">Lugeon Values per Stage</h2> <!-- This title is now the sole title for the chart -->
+            <div class="chart-container">
+                <canvas id="lugeonBarChart" role="img" aria-label="Bar chart showing Lugeon values for each test stage"></canvas>
+            </div>
+            <div class="flex justify-center md:justify-end gap-2 mt-4 actions-row">
+                <button id="export-png-btn" class="btn btn-secondary" aria-label="Export chart as PNG image">Export PNG</button>
+                <button id="export-json-btn" class="btn btn-secondary" aria-label="Export all test data as JSON file">Export JSON</button>
+                <button id="export-csv-btn" class="btn btn-secondary" aria-label="Export all test data as CSV file">Export CSV</button>
+                <button id="print-btn" class="btn btn-secondary" aria-label="Print this report">Print</button>
+            </div>
+            <!-- The chart footer is now rendered directly on the canvas in JS -->
+            <div id="hydrodynamic-analysis" class="mt-8 text-left">
+                <h3 class="text-lg font-semibold mb-2">Hydrodynamic Condition: <span id="analysis-title"></span></h3>
+                <div class="confidence-meter-container">
+                    <div id="confidence-bar" class="confidence-bar" style="width: 0%;"></div>
+                </div>
+                <div id="confidence-text" class="text-sm mt-2"></div>
+                <div class="manual-override">
+                    <!-- The label has been renamed and a helper tooltip added for clarity -->
+                    <label for="override-select" class="label-container flex items-center gap-1">
+                        <span>Confirm / Change Suggested Condition:</span>
+                        <span class="text-gray-500 text-xs" aria-label="Select to override AI suggestion">(Select to override AI suggestion)</span>
+                    </label>
+                    <select id="override-select" aria-label="Manually override hydrodynamic condition">
+                        <option value="best-match">Best Match</option>
+                    </select>
+                </div>
+                <p id="analysis-text" class="text-gray-300 mt-4"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // UI elements
+            const holeDepthInput = document.getElementById('holeDepth');
+            const packerDepthInput = document.getElementById('packerDepth');
+            const testDurationInput = document.getElementById('testDuration');
+            const readingIntervalInput = document.getElementById('readingInterval');
+            const h1Input = document.getElementById('h1');
+            const h2Input = document.getElementById('h2');
+            const stagesTableBody = document.getElementById('stages-table-body');
+            const tableHeaderRow = document.getElementById('table-header-row');
+            const calculateBtn = document.getElementById('calculate-btn');
+            const overallResultsSection = document.getElementById('overall-results');
+            const chartSection = document.getElementById('chart-section');
+            const finalLugeonValue = document.getElementById('final-lugeon-value');
+            const rockClassificationSpan = document.getElementById('rock-classification');
+            const hydraulicConductivitySpan = document.getElementById('hydraulic-conductivity');
+            const discontinuityConditionSpan = document.getElementById('discontinuity-condition');
+            const analysisText = document.getElementById('analysis-text');
+            const analysisTitle = document.getElementById('analysis-title');
+            const precisionInput = document.getElementById('precision');
+            const smoothingSelect = document.getElementById('smoothing');
+            const resultsTableContainer = document.getElementById('results-table-container');
+            const resultsTableBody = document.getElementById('results-table-body');
+            const copyCsvBtn = document.getElementById('copy-csv-btn');
+            const exportPngBtn = document.getElementById('export-png-btn');
+            const exportJsonBtn = document.getElementById('export-json-btn');
+            const exportCsvBtn = document.getElementById('export-csv-btn');
+            const printBtn = document.getElementById('print-btn');
+            const confidenceBar = document.getElementById('confidence-bar');
+            const confidenceText = document.getElementById('confidence-text');
+            const overrideSelect = document.getElementById('override-select');
+            const statusMessage = document.getElementById('status-message');
+            const chartTitleElement = document.getElementById('chartTitle');
+            const bioBox = document.getElementById('bio-box');
+            const creatorName = document.getElementById('creator-name');
+
+            let lugeonBarChart = null;
+            const numStages = 5;
+
+            // Chart.js global config for tooltips
+            Chart.defaults.plugins.tooltip.mode = 'index';
+            Chart.defaults.plugins.tooltip.intersect = false;
+            
+            // Helper for number formatting
+            const formatNumber = (num) => {
+                if (!Number.isFinite(num)) return 'N/A';
+                const precision = parseInt(precisionInput.value);
+                return num.toFixed(precision);
+            };
+            
+            // Function to generate reading input headers and table rows
+            function generateTable() {
+                stagesTableBody.innerHTML = '';
+                tableHeaderRow.innerHTML = `
+                    <th class="sticky-col">Stage</th>
+                    <th>Manometer Pressure, $P_o$ (bar)</th>
+                    <th>Effective Pressure, $P_e$ (bar)</th>
+                `;
+                
+                const duration = parseFloat(testDurationInput.value);
+                const interval = parseFloat(readingIntervalInput.value);
+
+                if (isNaN(duration) || isNaN(interval) || interval <= 0 || duration < interval || (duration % interval) !== 0) {
+                    statusMessage.textContent = 'Invalid Test Duration or Reading Interval. Please ensure duration is a multiple of the interval.';
+                } else {
+                    statusMessage.textContent = '';
+                }
+
+                if (!isNaN(duration) && !isNaN(interval) && interval > 0 && duration >= interval && (duration % interval) === 0) {
+                    for (let i = 0; i <= duration; i += interval) {
+                        const th = document.createElement('th');
+                        th.textContent = `${i} mins (l/min)`;
+                        tableHeaderRow.appendChild(th);
+                    }
+                }
+                
+                const initialReadings = [
+                    [10, 15, 20, 25],
+                    [12, 18, 24, 30],
+                    [20, 25, 30, 35],
+                    [15, 12, 10, 8],
+                    [30, 28, 25, 22]
+                ];
+
+                for (let i = 1; i <= numStages; i++) {
+                    const tr = document.createElement('tr');
+                    tr.dataset.stage = i;
+                    tr.innerHTML = `
+                        <td class="sticky-col">Stage ${i}</td>
+                        <td><input type="number" class="table-input" data-pressure-stage="${i}" placeholder="e.g., 2" step="0.1" value="${2 * i}"></td>
+                        <td data-effective-pressure-stage="${i}"></td>
+                    `;
+                    if (!isNaN(duration) && !isNaN(interval) && interval > 0 && duration >= interval && (duration % interval) === 0) {
+                        for (let j = 0; j <= duration; j += interval) {
+                            const td = document.createElement('td');
+                            const readingIndex = j / interval;
+                            const readingValue = initialReadings[i-1][readingIndex] !== undefined ? initialReadings[i-1][readingIndex] : '';
+                            td.innerHTML = `<input type="number" class="table-input" data-reading-stage="${i}" data-reading-time="${j}" placeholder="e.g., 0" value="${readingValue}">`;
+                            tr.appendChild(td);
+                        }
+                    }
+                    stagesTableBody.appendChild(tr);
+                }
+                
+                // Attach the event listener to all Po inputs
+                document.querySelectorAll('input[data-pressure-stage]').forEach(input => {
+                    input.addEventListener('input', updateEffectivePressure);
+                });
+                h1Input.addEventListener('input', updateAllEffectivePressures);
+                h2Input.addEventListener('input', updateAllEffectivePressures);
+                
+                MathJax.typesetPromise();
+                updateAllEffectivePressures();
+            }
+            
+            function updateEffectivePressure(event) {
+                const po = parseFloat(event.target.value);
+                const stage = event.target.dataset.pressureStage;
+                const effectivePressureCell = document.querySelector(`[data-effective-pressure-stage="${stage}"]`);
+                
+                const h1 = parseFloat(h1Input.value);
+                const h2 = parseFloat(h2Input.value);
+
+                if (isNaN(po) || isNaN(h1) || isNaN(h2)) {
+                    effectivePressureCell.textContent = '';
+                    return;
+                }
+
+                const effectivePressure = po + (h1 + h2) / 10;
+                effectivePressureCell.textContent = `${formatNumber(effectivePressure)} bar`;
+            }
+            
+            function updateAllEffectivePressures() {
+                 document.querySelectorAll('input[data-pressure-stage]').forEach(input => {
+                    input.dispatchEvent(new Event('input'));
+                });
+            }
+
+            // Event listeners for a more responsive table generation
+            testDurationInput.addEventListener('input', generateTable);
+            readingIntervalInput.addEventListener('input', generateTable);
+            
+            // Initial call to generate the table with default values
+            generateTable();
+
+            // Main calculation function
+            calculateBtn.addEventListener('click', () => {
+                console.log("Calculate button clicked.");
+
+                const holeDepth = parseFloat(holeDepthInput.value);
+                const packerDepth = parseFloat(packerDepthInput.value);
+                const testDuration = parseFloat(testDurationInput.value);
+                const readingInterval = parseFloat(readingIntervalInput.value);
+                const h1 = parseFloat(h1Input.value);
+                const h2 = parseFloat(h2Input.value);
+                
+                if (isNaN(holeDepth) || isNaN(packerDepth) || isNaN(testDuration) || isNaN(readingInterval) || isNaN(h1) || isNaN(h2)) {
+                    console.log("Validation failed: A required field is empty or not a number.");
+                    showCustomAlert('Please ensure all input fields (Hole Depth, Packer Depth, etc.) have valid numerical data before calculating.');
+                    return;
+                }
+
+                console.log("Validation passed. Proceeding with calculation.");
+                calculateLugeonValues();
+            });
+            
+            function calculateLugeonValues() {
+                 const testData = processData();
+                
+                if (testData.validStages.length > 0) {
+                    overallResultsSection.classList.remove('hidden');
+                    resultsTableContainer.classList.remove('hidden');
+                    chartSection.classList.remove('hidden');
+                    statusMessage.textContent = 'Calculation successful.';
+                    statusMessage.classList.remove('text-red-500');
+                    statusMessage.classList.add('text-green-500');
+
+                    displayOverallResults(testData.averageLugeon);
+                    generateResultsTable(testData);
+                    createLugeonChart(testData);
+                    analyzeHydrodynamicCondition(testData.stageResults);
+                } else {
+                    statusMessage.textContent = 'No valid stages to calculate. Please check the table for errors.';
+                    statusMessage.classList.remove('text-green-500');
+                    statusMessage.classList.add('text-red-500');
+                    
+                    finalLugeonValue.textContent = 'N/A';
+                    rockClassificationSpan.textContent = 'N/A';
+                    hydraulicConductivitySpan.textContent = 'N/A';
+                    discontinuityConditionSpan.textContent = 'N/A';
+                    overallResultsSection.classList.add('hidden');
+                    resultsTableContainer.classList.remove('hidden');
+                    chartSection.classList.add('hidden');
+
+                    generateResultsTable(testData);
+                    if (lugeonBarChart) lugeonBarChart.destroy();
+                }
+            }
+
+            function processData() {
+                console.log("--- Starting new calculation ---");
+                const holeDepth = parseFloat(holeDepthInput.value);
+                const packerDepth = parseFloat(packerDepthInput.value);
+                const duration = parseFloat(testDurationInput.value);
+                const interval = parseFloat(readingIntervalInput.value);
+                const h1 = parseFloat(h1Input.value);
+                const h2 = parseFloat(h2Input.value);
+                const L = holeDepth - packerDepth;
+                
+                const allData = {
+                    inputs: { holeDepth, packerDepth, duration, interval, h1, h2 },
+                    stageResults: [],
+                    validStages: [],
+                    averageLugeon: 0
+                };
+                
+                let totalLugeon = 0;
+                let validStageCount = 0;
+
+                for (let i = 1; i <= numStages; i++) {
+                    const poInput = document.querySelector(`[data-pressure-stage="${i}"]`);
+                    const po = parseFloat(poInput ? poInput.value : 'NaN');
+                    const readings = [];
+                    // Get all reading inputs for the current stage
+                    document.querySelectorAll(`[data-reading-stage="${i}"]`).forEach(input => {
+                        const val = parseFloat(input.value);
+                        if (Number.isFinite(val)) {
+                           readings.push({ time: parseFloat(input.dataset.readingTime), value: val });
+                        }
+                    });
+
+                    // Sort readings by time to ensure order
+                    readings.sort((a, b) => a.time - b.time);
+
+                    const stageData = {
+                        stage: i,
+                        Po: po,
+                        Pe: 'N/A',
+                        readings: readings,
+                        flowRateQ: 'N/A',
+                        L: L,
+                        rawLugeon: 'N/A',
+                        smoothedLugeon: 'N/A',
+                        isValid: false,
+                        notes: ''
+                    };
+                    
+                    if (!Number.isFinite(po)) {
+                         stageData.notes = 'Missing or invalid Po value.';
+                    } else if (!Number.isFinite(L) || L <= 0) {
+                         stageData.notes = 'Invalid test length.';
+                    } else if (readings.length < 2) {
+                        stageData.notes = 'Requires at least two valid readings.';
+                    } else {
+                        const effectivePressure = po + (h1 + h2) / 10;
+                        const initialReading = readings[0].value;
+                        const finalReading = readings[readings.length - 1].value;
+                        const waterLoss = finalReading - initialReading;
+                        const flowRateQ = waterLoss / duration;
+                        
+                        if (!Number.isFinite(effectivePressure) || effectivePressure <= 0) {
+                             stageData.notes = 'Calculated effective pressure is invalid.';
+                        } else if (!Number.isFinite(flowRateQ)) {
+                            stageData.notes = 'Water loss is negative or invalid.';
+                        } else {
+                            const lugeonValue = (10 * flowRateQ) / (effectivePressure * L);
+                            
+                            stageData.Pe = effectivePressure;
+                            stageData.flowRateQ = flowRateQ;
+                            stageData.rawLugeon = lugeonValue;
+                            stageData.isValid = true;
+                            stageData.notes = 'Valid';
+                            totalLugeon += lugeonValue;
+                            validStageCount++;
+                            allData.validStages.push(lugeonValue);
+                        }
+                    }
+                    allData.stageResults.push(stageData);
+                }
+
+                allData.averageLugeon = validStageCount > 0 ? totalLugeon / validStageCount : 0;
+                console.log("--- Processed Data:", allData);
+                return allData;
+            }
+
+            function displayOverallResults(avgLu) {
+                finalLugeonValue.textContent = `${formatNumber(avgLu)} Lu`;
+                let classification = '', hydraulicConductivity = '', discontinuityCondition = '';
+                if (avgLu < 1) {
+                    classification = 'Very low'; hydraulicConductivity = '< 0.01 m/day'; discontinuityCondition = 'Very tight';
+                } else if (avgLu >= 1 && avgLu <= 5) {
+                    classification = 'Low'; hydraulicConductivity = '0.01 - 0.05 m/day'; discontinuityCondition = 'Tight';
+                } else if (avgLu > 5 && avgLu <= 15) {
+                    classification = 'Moderate'; hydraulicConductivity = '0.05 - 0.2 m/day'; discontinuityCondition = 'Few partly open';
+                } else if (avgLu > 15 && avgLu <= 50) {
+                    classification = 'Medium'; hydraulicConductivity = '0.2 - 0.5 m/day'; discontinuityCondition = 'Some open';
+                } else if (avgLu > 50 && avgLu <= 100) {
+                    classification = 'High'; hydraulicConductivity = '0.5 - 1.0 m/day'; discontinuityCondition = 'Many open';
+                } else {
+                    classification = 'Very high'; hydraulicConductivity = '> 1.0 m/day'; discontinuityCondition = 'Open closely spaced or voids';
+                }
+                rockClassificationSpan.textContent = classification;
+                hydraulicConductivitySpan.textContent = hydraulicConductivity;
+                discontinuityConditionSpan.textContent = discontinuityCondition;
+            }
+
+            function generateResultsTable(data) {
+                resultsTableBody.innerHTML = '';
+                data.stageResults.forEach(stage => {
+                    const row = document.createElement('tr');
+                    row.classList.add(stage.isValid ? 'valid-row' : 'invalid-row');
+                    
+                    const cells = [
+                        `<td class="sticky-col">Stage ${stage.stage}</td>`,
+                        `<td>${formatNumber(stage.Po)}</td>`,
+                        `<td>${formatNumber(stage.Pe)}</td>`,
+                        `<td>${formatNumber(stage.flowRateQ * 1000)} l/min</td>`,
+                        `<td>${formatNumber(stage.L)} m</td>`,
+                        `<td>${formatNumber(stage.rawLugeon)}</td>`,
+                        `<td>${stage.isValid && Number.isFinite(stage.smoothedLugeon) ? formatNumber(stage.smoothedLugeon) : 'N/A'}</td>`,
+                        `<td class="${stage.isValid ? 'text-green-500' : 'text-red-500'} font-bold">${stage.notes}</td>`
+                    ];
+                    row.innerHTML = cells.join('');
+                    resultsTableBody.appendChild(row);
+                });
+            }
+
+            function applySmoothing(values, windowSize) {
+                if (smoothingSelect.value === 'none') return values;
+                const smoothed = [];
+                for (let i = 0; i < values.length; i++) {
+                    const start = Math.max(0, i - Math.floor(windowSize / 2));
+                    const end = Math.min(values.length, i + Math.ceil(windowSize / 2));
+                    const window = values.slice(start, end).filter(Number.isFinite);
+                    const average = window.length > 0 ? window.reduce((sum, v) => sum + v, 0) / window.length : NaN;
+                    smoothed.push(average);
+                }
+                return smoothed;
+            }
+
+            function createLugeonChart(data) {
+                if (lugeonBarChart) lugeonBarChart.destroy();
+                
+                const rawLugeonData = data.stageResults.map(s => s.rawLugeon).filter(Number.isFinite);
+                const smoothingWindow = parseInt(smoothingSelect.value.split('-')[2]);
+                const smoothedLugeonData = applySmoothing(rawLugeonData, smoothingWindow);
+                
+                const labels = data.stageResults.filter(s => s.isValid).map(s => `Stage ${s.stage}`);
+                const validStageData = data.stageResults.filter(s => s.isValid);
+
+                const datasets = [{
+                    label: 'Raw Lugeon Value',
+                    data: rawLugeonData,
+                    backgroundColor: 'rgba(99, 179, 237, 0.8)',
+                    borderColor: '#4a5568',
+                    borderWidth: 1,
+                    type: 'bar',
+                    order: 2,
+                    lugeonData: validStageData
+                }];
+
+                if (smoothingSelect.value !== 'none') {
+                    datasets.push({
+                        label: 'Smoothed Lugeon Value',
+                        data: smoothedLugeonData,
+                        borderColor: '#FCBF49',
+                        backgroundColor: 'transparent',
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#FCBF49',
+                        type: 'line',
+                        order: 1
+                    });
+                }
+                
+                lugeonBarChart = new Chart('lugeonBarChart', {
+                    type: 'bar',
+                    data: { labels, datasets },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: {
+                            onComplete: (animation) => {
+                                // Add footer text to the exported PNG image
+                                const chart = animation.chart;
+                                const ctx = chart.ctx;
+                                const footerText = 'Calculator Created by Mohammad Murslin, Senior Civil Engineer at L&T';
+                                ctx.save();
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'bottom';
+                                ctx.font = '12px "Poppins"';
+                                ctx.fillStyle = '#e2e8f0';
+                                ctx.fillText(footerText, chart.width / 2, chart.height - 10);
+                                ctx.restore();
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: { display: false },
+                                grid: { color: '#4a5568' }
+                            },
+                            x: {
+                                title: { display: false },
+                                grid: { color: '#4a5568' }
+                            }
+                        },
+                        plugins: {
+                            // Disabled Chart.js title to remove duplicate
+                            title: {
+                                display: false
+                            },
+                            legend: { display: datasets.length > 1 },
+                            tooltip: {
+                                callbacks: {
+                                    title: (tooltipItems) => tooltipItems[0].label,
+                                    label: (context) => {
+                                        const stageIndex = context.dataIndex;
+                                        const stageData = context.chart.data.datasets[0].lugeonData[stageIndex];
+                                        return [
+                                            `Po: ${formatNumber(stageData.Po)} bar`,
+                                            `Pe: ${formatNumber(stageData.Pe)} bar`,
+                                            `Q: ${formatNumber(stageData.flowRateQ * 1000)} l/min`,
+                                            `Lugeon: ${formatNumber(stageData.rawLugeon)} Lu`
+                                        ];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function analyzeHydrodynamicCondition(stageResults) {
+                const lugeonValues = stageResults.map(s => s.rawLugeon).filter(Number.isFinite);
+                const validStages = lugeonValues.length;
+                
+                const patterns = {
+                    'Laminar Flow': 'The Lugeon values are relatively constant, indicating a stable **laminar flow** regime. This suggests a consistent flow path with no significant changes in the rock mass.',
+                    'Washing Out Fine Material': 'The Lugeon values are consistently increasing, which is a sign of **washing out fine material** from the fractures, leading to higher permeability.',
+                    'Filling in Voids/Fractures': 'The Lugeon values are consistently decreasing. This indicates that fine particles are being flushed into and **filling up the voids/fractures**',
+                    'Opening of Fractures (Dilation)': 'The Lugeon values show an increasing-then-decreasing pattern. This suggests that the increased pressure is physically forcing the fractures to open (**dilation**), leading to higher water loss, before pressures drop again.',
+                    'Turbulent Flow': 'The Lugeon values show a decreasing-then-increasing pattern. This is characteristic of a **turbulent flow** regime, which is often chaotic due to high-velocity flow and is common in highly permeable rock.'
+                };
+                
+                const idealPatterns = {
+                    'Laminar Flow': [1, 1, 1, 1, 1],
+                    'Washing Out Fine Material': [1, 2, 3, 4, 5],
+                    'Filling in Voids/Fractures': [5, 4, 3, 2, 1],
+                    'Opening of Fractures (Dilation)': [1, 2, 3, 2, 1],
+                    'Turbulent Flow': [5, 4, 3, 4, 5]
+                };
+
+                let bestMatch = '';
+                let bestMatchScore = -Infinity;
+
+                const inputVector = lugeonValues;
+                const maxInput = Math.max(...inputVector);
+                const normalizedInput = maxInput > 0 ? inputVector.map(v => v / maxInput) : inputVector.map(() => 0);
+
+                const getCosineSimilarity = (vecA, vecB) => {
+                    const dotProduct = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);
+                    const magnitudeA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
+                    const magnitudeB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
+                    return (magnitudeA > 0 && magnitudeB > 0) ? dotProduct / (magnitudeA * magnitudeB) : 0;
+                };
+
+                const getRMSE = (vecA, vecB) => {
+                    const sumSqDiff = vecA.reduce((sum, a, i) => sum + Math.pow(a - vecB[i], 2), 0);
+                    return Math.sqrt(sumSqDiff / vecA.length);
+                };
+                
+                if (validStages < 2) {
+                    analysisTitle.textContent = 'Not enough data';
+                    analysisText.textContent = 'Please enter at least two valid stages to perform hydrodynamic analysis.';
+                    confidenceBar.style.width = '0%';
+                    confidenceText.textContent = 'Confidence: 0%';
+                    overrideSelect.innerHTML = `<option value="best-match">Best Match</option>`;
+                    return;
+                }
+
+                for (const [patternName, idealPattern] of Object.entries(idealPatterns)) {
+                    if (validStages < idealPattern.length) continue;
+                    
+                    const normalizedIdeal = idealPattern.map(v => v / Math.max(...idealPattern));
+                    
+                    const rmse = getRMSE(normalizedInput, normalizedIdeal.slice(0, validStages));
+                    const cosine = getCosineSimilarity(normalizedInput, normalizedIdeal.slice(0, validStages));
+
+                    const score = Math.max(cosine, 1 - rmse);
+                    
+                    console.log(`Pattern: ${patternName}, Score: ${score.toFixed(4)} (RMSE: ${rmse.toFixed(4)}, Cosine: ${cosine.toFixed(4)})`);
+                    
+                    if (score > bestMatchScore) {
+                        bestMatchScore = score;
+                        bestMatch = patternName;
+                    }
+                }
+
+                let confidencePercentage = Math.round(bestMatchScore * 100);
+                confidenceBar.style.width = `${confidencePercentage}%`;
+                
+                let confidenceStatus;
+                if (bestMatchScore >= 0.4) {
+                    confidenceStatus = `Confidence: ${confidencePercentage}%`;
+                    confidenceBar.style.backgroundColor = '#48bb78';
+                } else {
+                    confidenceStatus = 'Confidence: Low. Manual review recommended.';
+                    confidenceBar.style.backgroundColor = '#f6ad55';
+                }
+                
+                analysisTitle.textContent = bestMatch;
+                analysisText.textContent = patterns[bestMatch];
+                confidenceText.textContent = confidenceStatus;
+
+                // Update the override dropdown
+                overrideSelect.innerHTML = `<option value="best-match" selected>Best Match</option>`;
+                for (const patternName of Object.keys(patterns)) {
+                    if (patternName !== bestMatch) {
+                        const option = document.createElement('option');
+                        option.value = patternName;
+                        option.textContent = patternName;
+                        overrideSelect.appendChild(option);
+                    }
+                }
+            }
+
+            overrideSelect.addEventListener('change', (e) => {
+                const selectedPattern = e.target.value;
+                if (selectedPattern !== 'best-match') {
+                    const analysisDescriptions = {
+                        'Laminar Flow': 'The Lugeon values are relatively constant, indicating a stable **laminar flow** regime. This suggests a consistent flow path with no significant changes in the rock mass.',
+                        'Washing Out Fine Material': 'The Lugeon values are consistently increasing, which is a sign of **washing out fine material** from the fractures, leading to higher permeability.',
+                        'Filling in Voids/Fractures': 'The Lugeon values are consistently decreasing. This indicates that fine particles are being flushed into and **filling up the voids/fractures**, which reduces permeability over time.',
+                        'Opening of Fractures (Dilation)': 'The Lugeon values show an increasing-then-decreasing pattern. This suggests that the increased pressure is physically forcing the fractures to open (**dilation**), leading to higher water loss, before pressures drop again.',
+                        'Turbulent Flow': 'The Lugeon values show a decreasing-then-increasing pattern. This is characteristic of a **turbulent flow** regime, which is often chaotic due to high-velocity flow and is common in highly permeable rock.'
+                    };
+                    analysisTitle.textContent = selectedPattern;
+                    analysisText.textContent = analysisDescriptions[selectedPattern];
+                }
+            });
+
+            // Export and print functions
+            exportPngBtn.addEventListener('click', () => {
+                if (!lugeonBarChart) {
+                    showCustomAlert('Chart not ready for export. Please click "Calculate & Analyze" first.');
+                    return;
+                }
+                const link = document.createElement('a');
+                link.download = `lugeon_chart.png`;
+                link.href = lugeonBarChart.toBase64Image();
+                link.click();
+            });
+
+            exportJsonBtn.addEventListener('click', () => {
+                const data = processData();
+                const jsonString = JSON.stringify(data, null, 2);
+                downloadFile('lugeon_report.json', jsonString, 'application/json');
+            });
+
+            copyCsvBtn.addEventListener('click', () => {
+                const data = processData().stageResults;
+                const headers = ['Stage', 'Po (bar)', 'Pe (bar)', 'Q (l/min)', 'L (m)', 'Lu (Raw)', 'Lu (Smoothed)', 'Status'];
+                const rows = data.map(stage => [
+                    `Stage ${stage.stage}`,
+                    formatNumber(stage.Po),
+                    formatNumber(stage.Pe),
+                    formatNumber(stage.flowRateQ * 1000),
+                    formatNumber(stage.L),
+                    formatNumber(stage.rawLugeon),
+                    stage.isValid && Number.isFinite(stage.smoothedLugeon) ? formatNumber(stage.smoothedLugeon) : 'N/A',
+                    stage.notes
+                ]);
+                const csvContent = headers.join(',') + '\n' + rows.map(e => e.join(',')).join('\n');
+                navigator.clipboard.writeText(csvContent);
+                showCustomAlert('CSV data copied to clipboard!');
+            });
+
+            exportCsvBtn.addEventListener('click', () => {
+                const data = processData().stageResults;
+                const headers = ['Stage', 'Po (bar)', 'Pe (bar)', 'Q (l/min)', 'L (m)', 'Lu (Raw)', 'Lu (Smoothed)', 'Status'];
+                const rows = data.map(stage => [
+                    `Stage ${stage.stage}`,
+                    formatNumber(stage.Po),
+                    formatNumber(stage.Pe),
+                    formatNumber(stage.flowRateQ * 1000),
+                    formatNumber(stage.L),
+                    formatNumber(stage.rawLugeon),
+                    stage.isValid && Number.isFinite(stage.smoothedLugeon) ? formatNumber(stage.smoothedLugeon) : 'N/A',
+                    stage.notes
+                ]);
+                const csvContent = headers.join(',') + '\n' + rows.map(e => e.join(',')).join('\n');
+                downloadFile('lugeon_report.csv', csvContent, 'text/csv');
+            });
+
+            printBtn.addEventListener('click', () => {
+                window.print();
+            });
+
+            function downloadFile(filename, text, mimeType) {
+                const element = document.createElement('a');
+                element.setAttribute('href', `data:${mimeType};charset=utf-8,${encodeURIComponent(text)}`);
+                element.setAttribute('download', filename);
+                element.style.display = 'none';
+                document.body.appendChild(element);
+                element.click();
+                document.body.removeChild(element);
+            }
+
+            // Accessibility: Copy LaTeX
+            window.copyMathText = function() {
+                const mathText = document.querySelector('.math-container').textContent.trim();
+                navigator.clipboard.writeText(mathText).then(() => {
+                    showCustomAlert('LaTeX copied to clipboard!');
+                });
+            }
+
+            // Simple alert replacement function
+            function showCustomAlert(message) {
+                const existingAlert = document.querySelector('.alert-box');
+                if (existingAlert) existingAlert.remove();
+                
+                const alertBox = document.createElement('div');
+                alertBox.className = 'alert-box';
+                alertBox.innerHTML = `
+                    <p class="mb-4">${message}</p>
+                    <button onclick="this.parentNode.remove()" style="background-color:#c81919; padding:0.5rem 1rem; border-radius:0.5rem; color:white;">OK</button>
+                `;
+                document.body.appendChild(alertBox);
+            }
+            
+            // Function to show/hide the professional bio
+            window.toggleBio = function(event) {
+                event.preventDefault();
+                bioBox.classList.toggle('visible');
+            }
+        });
+    </script>
+</body>
+</html>
